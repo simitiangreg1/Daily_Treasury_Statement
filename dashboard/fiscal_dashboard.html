@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fiscal dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.plot.ly/plotly-2.35.0.min.js"></script>
+<script src="analysis_data.js"></script>
+<style>
+  :root { --ink:#1c2b39; --soft:#5f5e5a; --mute:#898781; --line:#d9d7cf; --paper:#f7f7f5; --card:#fff; --accent:#2f5f62; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font: 14px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { display:flex; align-items:baseline; gap:16px; padding:18px 28px 6px; }
+  header h1 { font-size:20px; font-weight:600; margin:0; }
+  header span { color:var(--mute); font-size:12px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; padding:10px 28px 14px; border-bottom:1px solid var(--line); }
+  .bar label { color:var(--soft); font-size:12px; margin-right:6px; }
+  .bar select, .bar input { font:inherit; font-size:13px; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .views { display:flex; gap:4px; }
+  .views button { font:inherit; font-size:13px; padding:6px 14px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  .views button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  main { padding:16px 28px 32px; display:grid; grid-template-columns: 220px 1fr; gap:18px; }
+  aside { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; align-self:start; }
+  aside h3 { font-size:12px; font-weight:600; color:var(--soft); margin:0 0 8px; text-transform:uppercase; letter-spacing:.04em; }
+  aside label { display:flex; gap:8px; align-items:flex-start; font-size:13px; padding:3px 0; cursor:pointer; }
+  aside label input { margin-top:3px; }
+  aside .sub { color:var(--mute); font-size:11px; display:block; }
+  .chart { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 8px 4px; margin-bottom:14px; }
+  .note { font-size:12px; color:var(--soft); margin:0 0 10px 6px; }
+  .note b { font-weight:600; color:var(--ink); }
+  #breaks-list { font-size:12px; color:var(--soft); margin:0; padding-left:18px; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<header><h1>Fiscal dashboard</h1><span id="meta"></span></header>
+
+<div class="bar">
+  <div class="views">
+    <button id="v-levels" class="on" onclick="setView('levels')">Levels by category</button>
+    <button id="v-impulse" onclick="setView('impulse')">Fiscal impulse</button>
+    <button id="v-agg" onclick="setView('agg')">Aggregates</button>
+  </div>
+  <div><label>Frequency</label>
+    <select id="freq" onchange="draw()"><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option></select></div>
+  <div><label>From</label><input type="date" id="from" value="2024-01-01" onchange="draw()"></div>
+  <div><label>Smooth</label>
+    <select id="smooth" onchange="draw()"><option value="1" selected>None</option><option value="4">4 periods</option><option value="12">12 periods</option></select></div>
+  <div id="side-wrap"><label>Side</label>
+    <select id="side" onchange="rebuildPicker(); draw()"><option value="Withdrawals" selected>Outlays</option><option value="Deposits">Receipts</option></select></div>
+</div>
+
+<main>
+  <aside id="picker">
+    <h3>Categories</h3>
+    <div id="picker-list"></div>
+  </aside>
+  <section>
+    <div class="chart"><p class="note" id="note-1"></p><div id="chart-1"></div></div>
+    <div class="chart" id="wrap-2"><p class="note" id="note-2"></p><div id="chart-2"></div></div>
+    <div class="chart"><p class="note"><b>Definition breaks in view</b> — dashed lines on the charts. Levels are not comparable across a break; totals are unaffected.</p><ul id="breaks-list"></ul></div>
+  </section>
+</main>
+
+<script>
+const COLORS = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948','#73726c','#8c564b','#17becf','#bcbd22'];
+const CATS = [...ANALYSIS.categories.filter(c => !['receipts_total','outlays_total'].includes(c.id)), ...(ANALYSIS.derived || [])];
+const DEFAULT_ON = { Withdrawals: ['health','social_security','interest','defense_vendor','defense_pay_retirement','unemployment','veterans','federal_salaries','tax_refunds','residual'],
+                     Deposits: ['tax_withheld_fica','tax_individual_nonwithheld','tax_corporate','tariffs'] };
+let view = 'levels';
+const chosen = { Withdrawals: new Set(DEFAULT_ON.Withdrawals), Deposits: new Set(DEFAULT_ON.Deposits) };
+
+document.getElementById('meta').textContent = `${ANALYSIS.date_range} · built ${ANALYSIS.generated} · analysis_categories.json`;
+
+function setView(v) {
+  view = v;
+  document.getElementById('v-levels').classList.toggle('on', v === 'levels');
+  document.getElementById('v-impulse').classList.toggle('on', v === 'impulse');
+  document.getElementById('v-agg').classList.toggle('on', v === 'agg');
+  document.getElementById('picker').style.display = v === 'levels' ? '' : 'none';
+  document.getElementById('side-wrap').style.display = v === 'levels' ? '' : 'none';
+  document.querySelector('main').style.gridTemplateColumns = v === 'levels' ? '220px 1fr' : '1fr';
+  draw();
+}
+
+function rebuildPicker() {
+  const side = document.getElementById('side').value;
+  const list = document.getElementById('picker-list');
+  list.innerHTML = CATS.filter(c => c.side === side).map(c => `
+    <label><input type="checkbox" value="${c.id}" ${chosen[side].has(c.id) ? 'checked' : ''} onchange="togglePick(this)">
+      <span>${c.label}${c.comparable_from ? `<span class="sub">comparable from ${c.comparable_from}</span>` : ''}${c.monthly_only ? `<span class="sub">monthly only${c.estimated ? ', estimated' : ''}</span>` : ''}</span></label>`).join('');
+}
+function togglePick(el) { const side = document.getElementById('side').value; el.checked ? chosen[side].add(el.value) : chosen[side].delete(el.value); draw(); }
+
+function smooth(arr, w) {
+  if (w <= 1) return arr;
+  return arr.map((_, i) => { if (i < w - 1) return null; const s = arr.slice(i - w + 1, i + 1); return s.some(v => v === null) ? null : s.reduce((a, b) => a + b, 0) / w; });
+}
+function series(freq, id, w) { const p = ANALYSIS[freq].partial; return smooth(ANALYSIS[freq][id], w).map((v, i) => p[i] ? null : v); }   // partial periods hidden
+function fromIdx(dates, from) { const i = dates.findIndex(d => d >= from); return i < 0 ? dates.length : i; }
+function slice(arr, i) { return arr.slice(i); }
+
+function breakShapes(ids, from, to) {
+  const rows = ANALYSIS.breaks.filter(b => ids.includes(b.category) && b.date >= from && b.date <= to);
+  const seen = new Set(); const uniq = rows.filter(b => !seen.has(b.date) && seen.add(b.date));
+  const shapes = uniq.map(b => ({ type: 'line', xref: 'x', yref: 'paper', x0: b.date, x1: b.date, y0: 0, y1: 1, line: { color: '#a13d2b', width: 1, dash: 'dash' } }));
+  const annotations = uniq.map(b => ({ x: b.date, y: 1, xref: 'x', yref: 'paper', text: b.date, showarrow: false, yanchor: 'bottom', font: { size: 10, color: '#a13d2b' } }));
+  document.getElementById('breaks-list').innerHTML = rows.length ? rows.map(b => `<li><b>${b.date}</b> — ${b.label}: ${b.reason}</li>`).join('') : '<li>none in this window</li>';
+  return { shapes, annotations };
+}
+
+function layout(title, yTitle, extra) {
+  return Object.assign({
+    title: { text: title, font: { size: 14 }, x: 0.01 },
+    font: { family: '-apple-system, Helvetica Neue, Arial, sans-serif', size: 12 },
+    paper_bgcolor: '#fff', plot_bgcolor: '#fff', margin: { t: 48, b: 40, l: 60, r: 16 }, height: 440,
+    hovermode: 'x unified', legend: { orientation: 'h', y: -0.12, font: { size: 11 } },
+    xaxis: { showgrid: false }, yaxis: { title: { text: yTitle, font: { size: 11 } }, gridcolor: '#eee', zeroline: true, zerolinecolor: '#bbb' },
+  }, extra || {});
+}
+
+function draw() {
+  const freq = document.getElementById('freq').value, from = document.getElementById('from').value || '2005-01-01';
+  const w = parseInt(document.getElementById('smooth').value) || 1;
+  const dates = ANALYSIS[freq].period_end, i0 = fromIdx(dates, from), x = slice(dates, i0), to = dates[dates.length - 1];
+  document.getElementById('meta').textContent = `${ANALYSIS.date_range} · built ${ANALYSIS.generated} · last complete ${freq === 'weekly' ? 'week' : 'month'} shown; the partial one is hidden`;
+  const unit = freq === 'weekly' ? '$B / week' : '$B / month';
+  const sm = w > 1 ? ` (${w}-period average)` : '';
+
+  if (view === 'levels') {
+    const side = document.getElementById('side').value, ids = [...chosen[side]];
+    const cfg = Object.fromEntries(CATS.map(c => [c.id, c]));
+    const traces = ids.map((id, k) => ({ type: 'bar', x, y: slice(series(freq, id, w), i0), name: cfg[id].label, marker: { color: COLORS[k % COLORS.length] }, hovertemplate: '%{y:.1f}<extra>' + cfg[id].label + '</extra>' }));
+    const totalId = side === 'Withdrawals' ? 'outlays_total' : 'receipts_total';
+    traces.push({ type: 'scatter', mode: 'lines', x, y: slice(series(freq, totalId, w), i0), name: side === 'Withdrawals' ? 'Total outlays' : 'Total receipts', line: { color: '#1a1a1a', width: 1.5 }, hovertemplate: '%{y:.1f}<extra>Total</extra>' });
+    const ba = breakShapes(ids, from, to);
+    document.getElementById('note-1').innerHTML = `<b>${side === 'Withdrawals' ? 'Outlays' : 'Receipts'} by category</b> — stacked, ${unit}${sm}. Black line is the total of all lines, including categories not shown.`;
+    Plotly.react('chart-1', traces, layout('', unit, { barmode: 'relative', bargap: 0.2, shapes: ba.shapes, annotations: ba.annotations }), { responsive: true, displayModeBar: false });
+
+    // share of total
+    const tot = slice(series(freq, totalId, w), i0);
+    const shareTraces = ids.map((id, k) => ({ type: 'scatter', mode: 'lines', stackgroup: 'one', x, y: slice(series(freq, id, w), i0).map((v, j) => v === null || !tot[j] ? null : v / tot[j] * 100), name: cfg[id].label, line: { width: 0.5, color: COLORS[k % COLORS.length] }, hovertemplate: '%{y:.1f}%<extra>' + cfg[id].label + '</extra>' }));
+    document.getElementById('wrap-2').style.display = '';
+    document.getElementById('note-2').innerHTML = `<b>Share of total</b> — each category as % of ${side === 'Withdrawals' ? 'total outlays' : 'total receipts'}${sm}.`;
+    Plotly.react('chart-2', shareTraces, layout('', '% of total', { shapes: ba.shapes, yaxis: { title: { text: '% of total', font: { size: 11 } }, gridcolor: '#eee', range: [0, 100] } }), { responsive: true, displayModeBar: false });
+  } else if (view === 'agg') {
+    const S = id => slice(series(freq, id, w), i0);
+    const rec = S('receipts_total'), tax = S('tax_receipts'), tar = S('tariffs'), out = S('outlays_total'), intCash = S('interest');
+    const bills = freq === 'monthly' ? S('interest_bills_est') : rec.map(() => null);
+    const sub = (a, ...bs) => a.map((v, j) => v === null || bs.some(b => b[j] === null) ? null : bs.reduce((s, b) => s - b[j], v));
+    const add = (a, b) => a.map((v, j) => v === null ? null : v + (b[j] || 0));
+    const otherRec = sub(rec, tax, tar), otherOut = sub(out, intCash);
+    const intAll = freq === 'monthly' ? add(intCash, bills) : intCash;
+    const ba = breakShapes(['tax_receipts', 'tariffs', 'interest'], from, to);
+    document.getElementById('note-1').innerHTML = `<b>Receipts</b> — taxes (ex-tariffs), tariffs, and everything else, ${unit}${sm}.`;
+    Plotly.react('chart-1', [
+      { type: 'bar', x, y: tax, name: 'Taxes (non-tariff)', marker: { color: '#2a78d6' }, hovertemplate: '%{y:.1f}<extra>Taxes</extra>' },
+      { type: 'bar', x, y: tar, name: 'Tariffs', marker: { color: '#1baf7a' }, hovertemplate: '%{y:.1f}<extra>Tariffs</extra>' },
+      { type: 'bar', x, y: otherRec, name: 'Other receipts', marker: { color: '#c7c7c7' }, hovertemplate: '%{y:.1f}<extra>Other receipts</extra>' },
+    ], layout('', unit, { barmode: 'relative', bargap: 0.2, shapes: ba.shapes, annotations: ba.annotations }), { responsive: true, displayModeBar: false });
+    document.getElementById('wrap-2').style.display = '';
+    document.getElementById('note-2').innerHTML = `<b>Outlays</b> — interest and everything else, ${unit}${sm}. ${freq === 'monthly' ? 'Interest = cash coupons + estimated T-bill discount (the discount is not in total outlays, so the stack exceeds the DTS total by that amount).' : 'Weekly shows cash coupon interest only; the T-bill discount estimate is monthly.'}`;
+    Plotly.react('chart-2', [
+      { type: 'bar', x, y: intCash, name: 'Interest — cash coupons', marker: { color: '#e34948' }, hovertemplate: '%{y:.1f}<extra>Interest (cash)</extra>' },
+      ...(freq === 'monthly' ? [{ type: 'bar', x, y: bills, name: 'Interest — T-bill discount (est.)', marker: { color: '#f09595' }, hovertemplate: '%{y:.1f}<extra>Bill discount (est.)</extra>' }] : []),
+      { type: 'bar', x, y: otherOut, name: 'Other expenses', marker: { color: '#c7c7c7' }, hovertemplate: '%{y:.1f}<extra>Other expenses</extra>' },
+      { type: 'scatter', mode: 'lines', x, y: rec, name: 'Total receipts', line: { color: '#1a1a1a', width: 1.5, dash: 'dot' }, hovertemplate: '%{y:.1f}<extra>Total receipts</extra>' },
+    ], layout('', unit, { barmode: 'relative', bargap: 0.2, shapes: ba.shapes }), { responsive: true, displayModeBar: false });
+  } else {
+    const rec = slice(series(freq, 'receipts_total', w), i0), out = slice(series(freq, 'outlays_total', w), i0), net = slice(series(freq, 'net_impulse', w), i0);
+    const ba = breakShapes([], from, to);
+    document.getElementById('note-1').innerHTML = `<b>Receipts and outlays</b> — ${unit}${sm}. Fiscal view: taxes counted when paid, spending when it leaves Treasury, internal transfers and debt rollover excluded.`;
+    Plotly.react('chart-1', [
+      { type: 'scatter', mode: 'lines', x, y: out, name: 'Outlays', line: { color: '#e34948', width: 2 }, hovertemplate: '%{y:.1f}<extra>Outlays</extra>' },
+      { type: 'scatter', mode: 'lines', x, y: rec, name: 'Receipts', line: { color: '#2a78d6', width: 2 }, hovertemplate: '%{y:.1f}<extra>Receipts</extra>' },
+    ], layout('', unit, { shapes: ba.shapes }), { responsive: true, displayModeBar: false });
+    document.getElementById('wrap-2').style.display = '';
+    document.getElementById('note-2').innerHTML = `<b>Net fiscal impulse</b> — outlays minus receipts, ${unit}${sm}. Positive = Treasury injecting cash (deficit).`;
+    Plotly.react('chart-2', [
+      { type: 'bar', x, y: net, name: 'Net impulse', marker: { color: net.map(v => v >= 0 ? '#e34948' : '#2a78d6') }, hovertemplate: '%{y:.1f}<extra>Net</extra>' },
+    ], layout('', unit, { bargap: 0.25 }), { responsive: true, displayModeBar: false });
+  }
+}
+
+rebuildPicker();
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# secrets
+.claude/
+.env
+
+# OS / tool junk
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+.Rhistory
+Icon?
+
+# built locally by pipeline/refresh.py
+data/
+dashboard/analysis_data.js
+checks/*
+!checks/seam_verdicts.csv
+
+# local working material, not part of the public pipeline
+archive/
+charts/
+reference/*
+!reference/DTS/
+reference/DTS/*
+!reference/DTS/DailyTreasuryStatement_Announcements.xlsx
+PROJECT_GUIDE.md
+index.html

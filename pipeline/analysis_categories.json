@@ -1,0 +1,382 @@
+{
+  "_doc": [
+    "Analysis categories for the clean weekly/monthly table (build_analysis_table.py).",
+    "Each category sums DTS lines matched by RAW name or by CANONICAL name (after category_map.json).",
+    "comparable_from: first date the series means the same thing as it does today (null = full history).",
+    "breaks: dates where the definition changed, with the reason; totals are unaffected, levels are not comparable across a break.",
+    "derived: columns computed from other Treasury datasets rather than DTS lines; monthly only (null in the weekly table). Marked estimated where applicable."
+  ],
+  "categories": [
+    {
+      "id": "receipts_total",
+      "label": "Total receipts",
+      "side": "Deposits",
+      "lines": [
+        "__TOTAL__"
+      ],
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "outlays_total",
+      "label": "Total outlays",
+      "side": "Withdrawals",
+      "lines": [
+        "__TOTAL__"
+      ],
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "tax_receipts",
+      "label": "Tax receipts (all)",
+      "side": "Deposits",
+      "lines": [
+        "Taxes - Total Receipts"
+      ],
+      "comparable_from": null,
+      "breaks": [
+        {
+          "date": "2012-10-01",
+          "reason": "Table IV line re-spelled ('FTD's Received' -> 'Cash FTD's Received'); stitched, ratio 0.98"
+        },
+        {
+          "date": "2023-02-14",
+          "reason": "Table IV detail relocated into Table II and non-withheld split by channel; sum is invariant, sub-lines are not"
+        }
+      ]
+    },
+    {
+      "id": "tax_withheld_fica",
+      "label": "Withheld individual income + FICA",
+      "side": "Deposits",
+      "lines": [
+        "Taxes - Withheld Individual/FICA"
+      ],
+      "comparable_from": "2023-02-14",
+      "breaks": []
+    },
+    {
+      "id": "tax_individual_nonwithheld",
+      "label": "Non-withheld individual (electronic + other)",
+      "side": "Deposits",
+      "lines": [
+        "Taxes - Non Withheld Ind/SECA Electronic",
+        "Taxes - Non Withheld Ind/SECA Other"
+      ],
+      "comparable_from": "2023-02-14",
+      "breaks": []
+    },
+    {
+      "id": "tax_corporate",
+      "label": "Corporate income tax",
+      "side": "Deposits",
+      "lines": [
+        "Taxes - Corporate Income"
+      ],
+      "comparable_from": "2023-02-14",
+      "breaks": []
+    },
+    {
+      "id": "tariffs",
+      "label": "Customs duties (tariffs)",
+      "side": "Deposits",
+      "lines": [
+        "DHS - Customs Duties, Taxes, and Fees"
+      ],
+      "comparable_from": null,
+      "breaks": [
+        {
+          "date": "2020-05-11",
+          "reason": "renamed 'DHS - Customs and Certain Excise Taxes'; stitched, ratio 0.83 in COVID window"
+        }
+      ]
+    },
+    {
+      "id": "cbp_outflows",
+      "label": "CBP cash outflows (incl. tariff refunds)",
+      "side": "Withdrawals",
+      "lines": [
+        "DHS - Customs & Border Protection (CBP)"
+      ],
+      "comparable_from": "2020-05-11",
+      "breaks": []
+    },
+    {
+      "id": "health",
+      "label": "Health (Medicare + Medicaid)",
+      "side": "Withdrawals",
+      "lines": [
+        "Medicare",
+        "HHS - Grants to States for Medicaid"
+      ],
+      "comparable_from": null,
+      "breaks": [
+        {
+          "date": "2020-03-09",
+          "reason": "Medicare re-cut into trust-fund lines; Part C moved inside SMI. CMS COVID advance payments inflate Mar-Jun 2020"
+        }
+      ]
+    },
+    {
+      "id": "medicare",
+      "label": "Medicare",
+      "side": "Withdrawals",
+      "lines": [
+        "Medicare"
+      ],
+      "comparable_from": null,
+      "breaks": [
+        {
+          "date": "2020-03-09",
+          "reason": "as health"
+        }
+      ]
+    },
+    {
+      "id": "medicaid",
+      "label": "Medicaid grants to states",
+      "side": "Withdrawals",
+      "lines": [
+        "HHS - Grants to States for Medicaid"
+      ],
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "social_security",
+      "label": "Social Security benefits",
+      "side": "Withdrawals",
+      "lines": [
+        "SSA - Benefits Payments"
+      ],
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "ssi",
+      "label": "Supplemental Security Income",
+      "side": "Withdrawals",
+      "lines": [
+        "SSA - Supplemental Security Income"
+      ],
+      "comparable_from": "2021-07-19",
+      "breaks": []
+    },
+    {
+      "id": "unemployment",
+      "label": "Unemployment insurance benefits",
+      "side": "Withdrawals",
+      "lines": [
+        "DOL - Unemployment Benefits",
+        "Unemployment Assist - FEMA Lost Wage Pmt"
+      ],
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "snap",
+      "label": "SNAP",
+      "side": "Withdrawals",
+      "lines": [
+        "USDA - Supp Nutrition Assist Prog (SNAP)"
+      ],
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "veterans",
+      "label": "Veterans (VA programs + benefits)",
+      "side": "Withdrawals",
+      "lines": [
+        "Dept of Veterans Affairs (VA)",
+        "VA - Benefits"
+      ],
+      "comparable_from": null,
+      "breaks": [
+        {
+          "date": "2020-01-13",
+          "reason": "VA benefits split out of VA programs; summed here, ratio 0.81 at the seam"
+        }
+      ]
+    },
+    {
+      "id": "defense_vendor",
+      "label": "Defense vendor payments / DoD misc",
+      "side": "Withdrawals",
+      "lines": [
+        "Dept of Defense (DoD) - misc"
+      ],
+      "comparable_from": null,
+      "breaks": [
+        {
+          "date": "2023-10-02",
+          "reason": "renamed from Defense Vendor Payments (EFT) and absorbed DoD activity previously in the residual; ratio 1.27 raw"
+        }
+      ]
+    },
+    {
+      "id": "defense_pay_retirement",
+      "label": "Military pay, retirement, health",
+      "side": "Withdrawals",
+      "lines": [
+        "DoD - Military Active Duty Pay",
+        "DoD - Military Retirement",
+        "DoD - Health"
+      ],
+      "comparable_from": "2024-10-01",
+      "breaks": [
+        {
+          "date": "2023-10-02",
+          "reason": "pay and retirement first reported as daily lines (previously inside Other Withdrawals)"
+        },
+        {
+          "date": "2024-10-01",
+          "reason": "DoD - Health carved out of DoD misc"
+        }
+      ]
+    },
+    {
+      "id": "defense_total",
+      "label": "Defense (all DoD lines)",
+      "side": "Withdrawals",
+      "lines": [
+        "Dept of Defense (DoD) - misc",
+        "DoD - Military Active Duty Pay",
+        "DoD - Military Retirement",
+        "DoD - Health"
+      ],
+      "comparable_from": "2024-10-01",
+      "breaks": [
+        {
+          "date": "2023-10-02",
+          "reason": "+~700 $M/day of pay and retirement moved out of the residual; ~$175B/yr step is reclassification"
+        },
+        {
+          "date": "2024-10-01",
+          "reason": "DoD - Health carved out of DoD misc (+~123 $M/day)"
+        }
+      ]
+    },
+    {
+      "id": "interest",
+      "label": "Interest on Treasury securities (cash)",
+      "side": "Withdrawals",
+      "lines": [
+        "Interest on Treasury Securities"
+      ],
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "federal_salaries",
+      "label": "Federal salaries",
+      "side": "Withdrawals",
+      "lines": [
+        "Federal Salaries (EFT)"
+      ],
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "tax_refunds",
+      "label": "Tax refunds (individual + business, EFT)",
+      "side": "Withdrawals",
+      "lines": [
+        "Taxes - Individual Tax Refunds (EFT)",
+        "Taxes - Business Tax Refunds (EFT)"
+      ],
+      "comparable_from": null,
+      "breaks": [
+        {
+          "date": "2022-10-04",
+          "reason": "EIP and advance CTC rolled into individual refunds (unmapped before; see register A3)"
+        }
+      ]
+    },
+    {
+      "id": "residual",
+      "label": "Residual (Other / Unclassified)",
+      "side": "Withdrawals",
+      "lines": [
+        "Unclassified"
+      ],
+      "comparable_from": null,
+      "breaks": [
+        {
+          "date": "2023-10-02",
+          "reason": "Other Withdrawals -> Unclassified; dozens of lines carved out, residual steps down by design"
+        }
+      ]
+    }
+  ],
+  "derived": [
+    {
+      "id": "interest_bills_est",
+      "label": "T-bill discount interest (estimated)",
+      "side": "Withdrawals",
+      "monthly_only": true,
+      "estimated": true,
+      "method": "average Treasury bills outstanding (MSPD table 1, marketable) x average bill rate (avg_interest_rates v2, 'Treasury Bills') / 12. Bill discount never appears as cash interest in the DTS because bills are redeemed at face value inside Table III-B. Cross-check: the same method on notes+bonds reproduces the DTS cash coupon line within ~2% (CY2025: 627 est vs 637 actual).",
+      "sources": [
+        "v1/debt/mspd/mspd_table_1",
+        "v2/accounting/od/avg_interest_rates"
+      ],
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "interest_total_est",
+      "label": "Interest incl. bill discount (estimated)",
+      "side": "Withdrawals",
+      "monthly_only": true,
+      "estimated": true,
+      "method": "interest (DTS cash coupon line) + interest_bills_est",
+      "comparable_from": null,
+      "breaks": []
+    },
+    {
+      "id": "interest_bills_actual",
+      "label": "T-bill discount interest (actual, accrual)",
+      "side": "Withdrawals",
+      "monthly_only": true,
+      "estimated": false,
+      "method": "Interest Expense dataset, PUBLIC ISSUES / 'Treasury Bills' (AMORTIZED DISCOUNT), month_expense_amt. Booked accrual version of the interest_bills_est estimate (CY2025: ~272 actual vs ~266 est). Available from 2010-05.",
+      "sources": ["v2/accounting/od/interest_expense"],
+      "comparable_from": "2010-05-31",
+      "breaks": []
+    },
+    {
+      "id": "interest_intragov",
+      "label": "Intragovernmental interest (Govt Account Series)",
+      "side": "Withdrawals",
+      "monthly_only": true,
+      "estimated": false,
+      "method": "Interest Expense dataset, net of all 'INTEREST EXPENSE ON GOVT ACCOUNT SERIES' lines (interest payments + inflation compensation + discount/premium accrual). Interest credited to federal trust funds on special-issue (GAS) securities; non-cash, intragovernmental. CY2025 ~246B. Available from 2010-05.",
+      "sources": ["v2/accounting/od/interest_expense"],
+      "comparable_from": "2010-05-31",
+      "breaks": []
+    },
+    {
+      "id": "interest_expense_total",
+      "label": "Total interest expense on the debt (accrual, authoritative gross)",
+      "side": "Withdrawals",
+      "monthly_only": true,
+      "estimated": false,
+      "method": "Interest Expense dataset, sum of PUBLIC ISSUES + GOVT ACCOUNT SERIES. Treasury's booked accrual interest on the debt outstanding (~1.22T FY2025). The clean gross figure; prefer over interest_gross_est. Available from 2010-05.",
+      "sources": ["v2/accounting/od/interest_expense"],
+      "comparable_from": "2010-05-31",
+      "breaks": []
+    },
+    {
+      "id": "interest_gross_est",
+      "label": "Gross interest incl. intragov (DTS-cash hybrid)",
+      "side": "Withdrawals",
+      "monthly_only": true,
+      "estimated": true,
+      "method": "interest_total_est (DTS cash coupon + estimated bill discount) + interest_intragov. A cash/accrual hybrid kept for continuity with the DTS cash framing; interest_expense_total is the cleaner fully-accrual gross.",
+      "comparable_from": null,
+      "breaks": []
+    }
+  ]
+}

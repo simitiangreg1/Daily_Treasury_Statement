@@ -1,0 +1,446 @@
+[
+  {
+    "old": "Education Department programs",
+    "canonical": "Dept of Education (ED)",
+    "group": "Department renames (pre-2019/2020 → current)",
+    "note": ""
+  },
+  {
+    "old": "Energy Department programs",
+    "canonical": "Dept of Energy (DOE)",
+    "group": "Department renames (pre-2019/2020 → current)",
+    "note": ""
+  },
+  {
+    "old": "NASA programs",
+    "canonical": "NASA",
+    "group": "Department renames (pre-2019/2020 → current)",
+    "note": ""
+  },
+  {
+    "old": "GSA programs",
+    "canonical": "General Services Administration (GSA)",
+    "group": "Department renames (pre-2019/2020 → current)",
+    "note": ""
+  },
+  {
+    "old": "Veterans Affairs programs",
+    "canonical": "Dept of Veterans Affairs (VA)",
+    "group": "Department renames (pre-2019/2020 → current)",
+    "note": ""
+  },
+  {
+    "old": "Food Stamps",
+    "canonical": "USDA - Supp Nutrition Assist Prog (SNAP)",
+    "group": "SNAP / Food chain",
+    "note": ""
+  },
+  {
+    "old": "Supple. Nutrition Assist. Program (SNAP)",
+    "canonical": "USDA - Supp Nutrition Assist Prog (SNAP)",
+    "group": "SNAP / Food chain",
+    "note": ""
+  },
+  {
+    "old": "Social Security Benefits (EFT)",
+    "canonical": "SSA - Benefits Payments",
+    "group": "Social Security",
+    "note": ""
+  },
+  {
+    "old": "Unemployment Insurance Benefits",
+    "canonical": "DOL - Unemployment Benefits",
+    "group": "Unemployment",
+    "note": ""
+  },
+  {
+    "old": "Medicaid",
+    "canonical": "HHS - Grants to States for Medicaid",
+    "group": "Medicaid",
+    "note": ""
+  },
+  {
+    "old": "Health and Human Services Grants (misc)",
+    "canonical": "Dept of Health & Human Serv (HHS) - misc",
+    "group": "HHS misc (old lump → misc successor)",
+    "note": ""
+  },
+  {
+    "old": "Temporary Assistance for Needy Families (HHS)",
+    "canonical": "HHS - Temp Assistance for Needy Families",
+    "group": "TANF",
+    "note": ""
+  },
+  {
+    "old": "HHS - Payments to States",
+    "canonical": "HHS - Payments to Children and Families",
+    "group": "HHS Payments rename (Oct 2025)",
+    "note": ""
+  },
+  {
+    "old": "Housing and Urban Development programs",
+    "canonical": "Dept of Housing & Urban Dev (HUD) - misc",
+    "group": "Housing and Urban Development (split → misc)",
+    "note": ""
+  },
+  {
+    "old": "Justice Department programs",
+    "canonical": "Dept of Justice (DOJ)",
+    "group": "Justice",
+    "note": ""
+  },
+  {
+    "old": "Fed. Highway Administration programs",
+    "canonical": "DOT - Federal Highway Administration",
+    "group": "Transportation",
+    "note": ""
+  },
+  {
+    "old": "DOT - Office of the Secretary",
+    "canonical": "Dept of Transportation (DOT) - misc",
+    "group": "Transportation",
+    "note": ""
+  },
+  {
+    "old": "Transportation Security Admin. (DHS)",
+    "canonical": "DHS - Transportation Security Admn (TSA)",
+    "group": "DHS / TSA",
+    "note": ""
+  },
+  {
+    "old": "Air Transport Security Fees",
+    "canonical": "DHS - Transportation Security Admn (TSA)",
+    "group": "DHS / TSA",
+    "note": ""
+  },
+  {
+    "old": "Customs and Certain Excise Taxes",
+    "canonical": "DHS - Customs Duties, Taxes, and Fees",
+    "group": "DHS Customs chain",
+    "note": ""
+  },
+  {
+    "old": "DHS - Customs and Certain Excise Taxes",
+    "canonical": "DHS - Customs Duties, Taxes, and Fees",
+    "group": "DHS Customs chain",
+    "note": ""
+  },
+  {
+    "old": "IRS Tax Refunds Business (EFT)",
+    "canonical": "Taxes - Business Tax Refunds (EFT)",
+    "group": "IRS Tax Refunds (withdrawal side renames Feb 2023)",
+    "note": ""
+  },
+  {
+    "old": "IRS Tax Refunds Individual (EFT)",
+    "canonical": "Taxes - Individual Tax Refunds (EFT)",
+    "group": "IRS Tax Refunds (withdrawal side renames Feb 2023)",
+    "note": ""
+  },
+  {
+    "old": "Defense Vendor Payments (EFT)",
+    "canonical": "Dept of Defense (DoD) - misc",
+    "group": "Defense / DoD",
+    "note": ""
+  },
+  {
+    "old": "Dept of Defense (DoD)",
+    "canonical": "Dept of Defense (DoD) - misc",
+    "group": "Defense / DoD",
+    "note": ""
+  },
+  {
+    "old": "Military Active Duty Pay (EFT)",
+    "canonical": "DoD - Military Active Duty Pay",
+    "group": "Defense / DoD",
+    "note": ""
+  },
+  {
+    "old": "Commodity Credit Corporation programs",
+    "canonical": "USDA - Commodity Credit Corporation",
+    "group": "Commodity Credit Corporation",
+    "note": ""
+  },
+  {
+    "old": "Federal Employees Insurance Payments",
+    "canonical": "OPM - Federal Employee Insurance Payment",
+    "group": "Federal Employees Insurance",
+    "note": ""
+  },
+  {
+    "old": "Postal Service Money Orders and Other",
+    "canonical": "United States Postal Service (USPS)",
+    "group": "Postal Service",
+    "note": ""
+  },
+  {
+    "old": "Postal Service",
+    "canonical": "United States Postal Service (USPS)",
+    "group": "Postal Service",
+    "note": ""
+  },
+  {
+    "old": "USDA - Loan Payments",
+    "canonical": "USDA - Rural Services",
+    "group": "USDA Loan / Rural Services",
+    "note": ""
+  },
+  {
+    "old": "USDA - Loan Repayments",
+    "canonical": "USDA - Rural Services",
+    "group": "USDA Loan / Rural Services",
+    "note": ""
+  },
+  {
+    "old": "USDA - Other Farm Service",
+    "canonical": "Dept of Agriculture (USDA) - misc",
+    "group": "USDA misc consolidation",
+    "note": ""
+  },
+  {
+    "old": "Agriculture Loan Repayments (misc)",
+    "canonical": "USDA - Rural Services",
+    "group": "USDA misc consolidation",
+    "note": "Treasury 2020-11-16: renamed to \"USDA - Loan Repayments\" (-> Rural Services 2025-10-01). USDA-misc deposits is new scope carved from Unclassified that day, not this line's successor."
+  },
+  {
+    "old": "Food and Nutrition Service (misc)",
+    "canonical": "USDA - Child Nutrition",
+    "group": "USDA misc consolidation",
+    "note": ""
+  },
+  {
+    "old": "Agriculture",
+    "canonical": "Dept of Agriculture (USDA) - misc",
+    "group": "USDA misc consolidation",
+    "note": ""
+  },
+  {
+    "old": "Marketplace Payments",
+    "canonical": "HHS - Marketplace Payments",
+    "group": "Marketplace",
+    "note": ""
+  },
+  {
+    "old": "Foreign Deposits, Military Sales",
+    "canonical": "IAP - Foreign Military Sales",
+    "group": "Foreign Military Sales chain",
+    "note": ""
+  },
+  {
+    "old": "Foreign Military Sales Program",
+    "canonical": "IAP - Foreign Military Sales",
+    "group": "Foreign Military Sales chain",
+    "note": ""
+  },
+  {
+    "old": "Labor Dept. prgms (excl. unemployment)",
+    "canonical": "Dept of Labor (DOL) - misc",
+    "group": "Labor Dept",
+    "note": ""
+  },
+  {
+    "old": "Deposits by States",
+    "canonical": "State Unemployment Insurance Deposits",
+    "group": "Deposits by States",
+    "note": ""
+  },
+  {
+    "old": "Interest recd from T&L Depositaries",
+    "canonical": "Interest recd from cash investments",
+    "group": "Interest on depositaries",
+    "note": ""
+  },
+  {
+    "old": "FTD's Received (Table IV)",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": "Pre-Feb 2023, ALL federal tax deposits (withheld individual, FICA, corporate, FUTA, excise, railroad retirement) were reported as a single daily lump sum called \"Cash FTD's Received (Table IV)\". After Feb 2023 they were broken out into individual categories in Table II. We merge both eras into a single \"Taxes - All FTD\" series so the deposit total is comparable across the rename boundary. Non-withheld individual and estate/gift taxes were always separately reported in Table II and keep their own continuity. On 2023-02-14 the Table IV lump was relocated into Table II and the old Table II non-withheld line was split by payment channel (Electronic/Other), drawing on both. No sub-line is comparable across that date on its own; the sum of every tax line is. So all tax receipts fold into one group. Sub-splits (withheld vs corporate etc.) are honest only from 2023-02-14 and remain available in the raw (ungrouped) explorer. 2005-10-03 -> 2012-09-28 spelling"
+  },
+  {
+    "old": "Cash FTD's Received (Table IV)",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Taxes - Withheld Individual/FICA",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Taxes - Corporate Income",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Taxes - Federal Unemployment (FUTA)",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Taxes - Miscellaneous Excise",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Taxes - Railroad Retirement",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Taxes - IRS Collected Estate, Gift, misc",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Taxes - Non Withheld Ind/SECA Electronic",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Taxes - Non Withheld Ind/SECA Other",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Taxes - Estate and Gift",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Individual Income and Employment Taxes, Not Withheld",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Estate and Gift Taxes",
+    "canonical": "Taxes - Total Receipts",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Corporation Income Taxes",
+    "canonical": "Taxes - Corporate Income",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Federal Unemployment Taxes",
+    "canonical": "Taxes - Federal Unemployment (FUTA)",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Excise Taxes",
+    "canonical": "Taxes - Miscellaneous Excise",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Individual Income Taxes",
+    "canonical": "Taxes - Non Withheld Ind/SECA Electronic",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Railroad Retirement Taxes",
+    "canonical": "Taxes - Railroad Retirement",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Withheld Income and Employment Taxes",
+    "canonical": "Taxes - Withheld Individual/FICA",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Estate and Gift Taxes & Misc IRS Rcpts.",
+    "canonical": "Taxes - IRS Collected Estate, Gift, misc",
+    "group": "Cash FTD (Table IV) + post-2023 breakdown -> one continuous series",
+    "note": ""
+  },
+  {
+    "old": "Medicare Advantage - Part C&D Payments",
+    "canonical": "Medicare",
+    "group": "Medicare: one continuous series across the 2020-03-09 restructure",
+    "note": "Treasury removed \"Medicare Advantage - Part C&D Payments\" and \"Medicare and Other CMS Payments\" and split them into the three trust-fund lines below. Scope note: pre-2020 Part C sat in its own line; post-2020 it is inside the SMI trust fund line. \"HHS - Othr Cent Medicare & Medicaid Serv\" is NOT included — it came out of the HHS grants lump, not out of these lines. The trust-fund split remains visible in the raw (ungrouped) explorer."
+  },
+  {
+    "old": "Medicare and Other CMS Payments",
+    "canonical": "Medicare",
+    "group": "Medicare: one continuous series across the 2020-03-09 restructure",
+    "note": ""
+  },
+  {
+    "old": "HHS - Federal Hospital Insr Trust Fund",
+    "canonical": "Medicare",
+    "group": "Medicare: one continuous series across the 2020-03-09 restructure",
+    "note": ""
+  },
+  {
+    "old": "HHS - Federal Supple Med Insr Trust Fund",
+    "canonical": "Medicare",
+    "group": "Medicare: one continuous series across the 2020-03-09 restructure",
+    "note": ""
+  },
+  {
+    "old": "HHS - Medicare Prescription Drugs",
+    "canonical": "Medicare",
+    "group": "Medicare: one continuous series across the 2020-03-09 restructure",
+    "note": ""
+  },
+  {
+    "old": "Other Withdrawals",
+    "canonical": "Unclassified",
+    "group": "Residual bucket: one series across the 2023-10-02 format change",
+    "note": "\"Other Withdrawals/Deposits\" were the below-threshold lump until Treasury removed the Other sections and started named daily lines plus \"Unclassified\". Level steps DOWN at 2023-10-02 because dozens of lines were carved out."
+  },
+  {
+    "old": "Other Deposits",
+    "canonical": "Unclassified - Deposits",
+    "group": "Residual bucket: one series across the 2023-10-02 format change",
+    "note": ""
+  },
+  {
+    "old": "State Department",
+    "canonical": "Dept of State (DOS)",
+    "group": "State Department one-off",
+    "note": ""
+  },
+  {
+    "old": "Interntl Security Assistance (DSCA)",
+    "canonical": "Int'l Assistance Programs (IAP) - misc",
+    "group": "One-off / misc",
+    "note": ""
+  },
+  {
+    "old": "Federal Crop Ins. Corp.",
+    "canonical": "USDA - Federal Crop Insurance Corp Fund",
+    "group": "One-off / misc",
+    "note": ""
+  },
+  {
+    "old": "U.S. District Courts (net)",
+    "canonical": "Judicial Branch - Courts",
+    "group": "One-off / misc",
+    "note": ""
+  },
+  {
+    "old": "IAP - Agency for Int'l Development (AID)",
+    "canonical": "IAP - USAID",
+    "group": "One-off / misc",
+    "note": ""
+  }
+]
