@@ -18,6 +18,10 @@ CHART_OUT = os.path.join(ROOT, "charts", "output")         # PNGs from charts/*.
 
 ANNOUNCEMENTS = os.path.join(REFERENCE, "DTS", "DailyTreasuryStatement_Announcements.xlsx")
 
+# Output folders are not in the repo; create them so a fresh clone can build.
+for _d in (RAW, DERIVED, DASHBOARD, CHECKS):
+    os.makedirs(_d, exist_ok=True)
+
 
 def derived(name):
     return os.path.join(DERIVED, name)

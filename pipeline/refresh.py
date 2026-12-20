@@ -50,7 +50,9 @@ HINTS = {
 
 
 def last_date():
-    files = sorted(f for f in os.listdir(RAW) if f.endswith("_categories.csv"))
+    files = sorted(f for f in os.listdir(RAW) if f.endswith("_categories.csv")) if os.path.isdir(RAW) else []
+    if not files:
+        return "none (first build)"
     with open(os.path.join(RAW, files[-1]), "rb") as f:
         f.seek(-200, os.SEEK_END)
         return f.read().decode().strip().splitlines()[-1].split(",")[0]

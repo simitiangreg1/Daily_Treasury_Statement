@@ -16,7 +16,8 @@ record_date) and table_nm (the table's name). Checked constant per table before 
 Output: data/raw/dts/<table>/<calendar year>.csv, rows sorted for stable git diffs.
 
 Run:
-  python3 raw_pull.py           # refresh: re-pull the current and previous calendar year
+  python3 raw_pull.py           # refresh: re-pull the current and previous calendar year,
+                                #   plus any year with no file yet (so a fresh clone gets all)
   python3 raw_pull.py --full    # re-pull every year from 2005
 """
 import argparse
@@ -83,10 +84,12 @@ def main():
     ap.add_argument("--full", action="store_true", help="re-pull every year")
     args = ap.parse_args()
     this_year = dt.date.today().year
-    years = range(FIRST_YEAR, this_year + 1) if args.full else range(this_year - 1, this_year + 1)
+    all_years = range(FIRST_YEAR, this_year + 1)
 
     for name, (endpoint, keys) in TABLES.items():
         os.makedirs(os.path.join(OUT, name), exist_ok=True)
+        have = {int(f[:4]) for f in os.listdir(os.path.join(OUT, name)) if f.endswith(".csv")}
+        years = [y for y in all_years if args.full or y >= this_year - 1 or y not in have]
         print(f"{name}  ({endpoint})", flush=True)
         for y in years:
             df, total = pull_year(endpoint, y)

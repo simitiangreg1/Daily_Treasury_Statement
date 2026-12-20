@@ -5,7 +5,8 @@ Fetches per-category DTS rows from the Treasury FiscalData API and appends
 them to the appropriate per-year CSVs in category_data/.
 
 Automatically detects the last date already in the data and only fetches
-new records from that point forward.
+new records from that point forward. With no data yet (a fresh clone) it
+pulls everything from the first DTS in the API, 2005-10-03.
 
 Run:  python3 pipeline/category_pull.py
 
@@ -33,9 +34,9 @@ from category_map import filter_excluded, normalize_names, normalize_key, is_exc
 
 # ── Find last date already in category_data/ ─────────────────────────────────
 
+FIRST_DATE = "2005-10-01"   # the API's DTS series starts 2005-10-03
+os.makedirs(DATA_DIR, exist_ok=True)
 files = sorted(glob.glob(os.path.join(DATA_DIR, "*_categories.csv")))
-if not files:
-    raise FileNotFoundError(f"No *_categories.csv found in {DATA_DIR}")
 
 last_dates = []
 for f in files:
@@ -43,11 +44,16 @@ for f in files:
     if not df_tmp.empty:
         last_dates.append(df_tmp["record_date"].max())
 
-last_date = max(last_dates)
-start_date = (pd.to_datetime(last_date) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+first_build = not last_dates
+if first_build:
+    start_date = FIRST_DATE
+    print(f"No data in {DATA_DIR} yet: first build, pulling everything.")
+else:
+    last_date = max(last_dates)
+    start_date = (pd.to_datetime(last_date) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    print(f"Last date in category_data/: {last_date}")
 end_date = pd.Timestamp.now().strftime("%Y-%m-%d")
 
-print(f"Last date in category_data/: {last_date}")
 print(f"Fetching: {start_date} → {end_date}")
 
 if start_date > end_date:
@@ -92,8 +98,9 @@ df["transaction_today_amt"] = pd.to_numeric(df["transaction_today_amt"], errors=
 # case/whitespace/dash-insensitive key (B9). Warn about genuinely new names BEFORE
 # the exclusion filter so a new Table III/V variant is not dropped silently (E8).
 
-existing = pd.concat([pd.read_csv(f, usecols=["record_date", "transaction_catg", "transaction_type"]) for f in files],
-                     ignore_index=True)
+cols = ["record_date", "transaction_catg", "transaction_type"]
+existing = (pd.concat([pd.read_csv(f, usecols=cols) for f in files], ignore_index=True)
+            if files else pd.DataFrame(columns=cols))
 prefer = {(t, normalize_key(n)): n for t, n in existing[["transaction_type", "transaction_catg"]].drop_duplicates().itertuples(index=False)}
 df, changes = normalize_names(df, prefer=prefer)
 for old, new in sorted(changes.items()):
@@ -103,7 +110,9 @@ for old, new in sorted(changes.items()):
 # they would otherwise be reported on every run). Regex-only matches still warn (E8).
 existing_cats = set(existing["transaction_catg"].unique()) | EXCLUDE_CATS
 new_cats = set(df["transaction_catg"].unique()) - existing_cats
-if new_cats:
+if first_build:
+    print(f"\nFirst build: {len(new_cats)} line names taken as Treasury currently spells them.")
+elif new_cats:
     print(f"\n⚠  NEW CATEGORIES not seen in existing data ({len(new_cats)}):")
     for c in sorted(new_cats):
         print(f"    {c}" + ("   [will be EXCLUDED]" if is_excluded(c) else ""))

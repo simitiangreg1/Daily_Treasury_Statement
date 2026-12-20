@@ -8,10 +8,12 @@ and what is still open.
 
 ```bash
 pip install pandas requests matplotlib openpyxl
-python3 pipeline/refresh.py          # pull new days from Treasury, rebuild, validate
+python3 pipeline/refresh.py          # pull from Treasury, rebuild, validate
 python3 -m http.server 8765          # dashboard at http://localhost:8765/dashboard/fiscal_dashboard.html
 ```
 
+The first run on a fresh clone pulls everything from 2005 (about 5 minutes); later runs
+fetch only new days. All data is built locally under `data/`; none is stored in the repo.
 
 ## License
 
