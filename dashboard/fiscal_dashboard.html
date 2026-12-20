@@ -147,11 +147,8 @@ function draw() {
   } else if (view === 'agg') {
     const S = id => slice(series(freq, id, w), i0);
     const rec = S('receipts_total'), tax = S('tax_receipts'), tar = S('tariffs'), out = S('outlays_total'), intCash = S('interest');
-    const bills = freq === 'monthly' ? S('interest_bills_est') : rec.map(() => null);
     const sub = (a, ...bs) => a.map((v, j) => v === null || bs.some(b => b[j] === null) ? null : bs.reduce((s, b) => s - b[j], v));
-    const add = (a, b) => a.map((v, j) => v === null ? null : v + (b[j] || 0));
     const otherRec = sub(rec, tax, tar), otherOut = sub(out, intCash);
-    const intAll = freq === 'monthly' ? add(intCash, bills) : intCash;
     const ba = breakShapes(['tax_receipts', 'tariffs', 'interest'], from, to);
     document.getElementById('note-1').innerHTML = `<b>Receipts</b> — taxes (ex-tariffs), tariffs, and everything else, ${unit}${sm}.`;
     Plotly.react('chart-1', [
@@ -160,10 +157,9 @@ function draw() {
       { type: 'bar', x, y: otherRec, name: 'Other receipts', marker: { color: '#c7c7c7' }, hovertemplate: '%{y:.1f}<extra>Other receipts</extra>' },
     ], layout('', unit, { barmode: 'relative', bargap: 0.2, shapes: ba.shapes, annotations: ba.annotations }), { responsive: true, displayModeBar: false });
     document.getElementById('wrap-2').style.display = '';
-    document.getElementById('note-2').innerHTML = `<b>Outlays</b> — interest and everything else, ${unit}${sm}. ${freq === 'monthly' ? 'Interest = cash coupons + estimated T-bill discount (the discount is not in total outlays, so the stack exceeds the DTS total by that amount).' : 'Weekly shows cash coupon interest only; the T-bill discount estimate is monthly.'}`;
+    document.getElementById('note-2').innerHTML = `<b>Outlays</b> — interest and everything else, ${unit}${sm}. Interest is cash coupons as the DTS reports them; T-bill discount is not cash interest in the DTS (it sits inside debt redemptions).`;
     Plotly.react('chart-2', [
       { type: 'bar', x, y: intCash, name: 'Interest — cash coupons', marker: { color: '#e34948' }, hovertemplate: '%{y:.1f}<extra>Interest (cash)</extra>' },
-      ...(freq === 'monthly' ? [{ type: 'bar', x, y: bills, name: 'Interest — T-bill discount (est.)', marker: { color: '#f09595' }, hovertemplate: '%{y:.1f}<extra>Bill discount (est.)</extra>' }] : []),
       { type: 'bar', x, y: otherOut, name: 'Other expenses', marker: { color: '#c7c7c7' }, hovertemplate: '%{y:.1f}<extra>Other expenses</extra>' },
       { type: 'scatter', mode: 'lines', x, y: rec, name: 'Total receipts', line: { color: '#1a1a1a', width: 1.5, dash: 'dot' }, hovertemplate: '%{y:.1f}<extra>Total receipts</extra>' },
     ], layout('', unit, { barmode: 'relative', bargap: 0.2, shapes: ba.shapes }), { responsive: true, displayModeBar: false });

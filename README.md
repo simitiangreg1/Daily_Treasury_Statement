@@ -1,8 +1,7 @@
 # Daily Treasury Statement, cleaned
 
 Clean, comparable U.S. federal cash-flow series from the Daily Treasury Statement (2005 onward),
-built from Treasury's DTS API. The one exception: the T-bill interest estimate also uses two
-Treasury debt datasets (bills outstanding and average bill rates). Draft, work in progress.
+built only from Treasury's DTS API. Draft, work in progress.
 
 Read [docs/METHOD.md](docs/METHOD.md): how the pieces fit, every problem solved so far,
 and what is still open.

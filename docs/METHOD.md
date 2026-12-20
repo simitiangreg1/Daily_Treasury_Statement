@@ -14,8 +14,8 @@ Three questions motivated it:
 
 1. **COVID**: outlays in real time, weekly rather than quarterly.
 2. **Tariffs**: what happened to customs receipts after the April 2025 announcements.
-3. **Interest**: how much the government really pays, including the part hidden in
-   T-bill rollover.
+3. **Interest**: how much the government pays in cash, and why that is far below the
+   headline figure.
 
 The hard part was never fetching the data. It was that Treasury renames, splits, merges
 and re-scopes its line items constantly (~150 live lines, 400+ names over 20 years),
@@ -64,8 +64,7 @@ checks/                 seam charts, seam_summary.csv, index.html
           │     pipeline/validate_seams.py ..... proves every stitch in the map → checks/
           │                                      (browse: http://localhost:8765/checks/)
           │
-   [5 BUILD]    pipeline/build_analysis_table.py  24 categories defined in analysis_categories.json;
-          │       also pulls interest_expense, MSPD, avg_interest_rates (cached in data/derived/)
+   [5 BUILD]    pipeline/build_analysis_table.py  24 categories defined in analysis_categories.json
           ├─► data/derived/analysis_weekly.csv, analysis_monthly.csv, analysis_breaks.csv
           └─► dashboard/analysis_data.js ──► dashboard/fiscal_dashboard.html
 ```
@@ -158,11 +157,8 @@ Grouped by theme, each with the date and how it was settled.
 | Problem | Fix | Date |
 |---|---|---|
 | DTS cash interest far below FRED/BEA | Traced: DTS only shows *coupons*. T-bill interest is buried in redemptions (Table III-B); interest credited to trust funds never leaves Treasury; TIPS inflation accrual isn't cash | Mar 22 – Oct 12 |
-| Bill interest invisible | First estimated (bills outstanding × bill rate, from MSPD + avg rates; same method reproduces coupons within 2%) | Oct 12 |
-| Estimate had no ground truth | Wired Treasury's `interest_expense` dataset: actual bill discount validates the estimate to ~1% (CY2025 $263B vs $266B) | Dec 8 |
-| Gross vs net interest gap | Reconciled: cash coupons ~$637B + bill discount + intragovernmental ~$0.27T ≈ $1.27T gross (CY2025) | Dec 8 |
 | Mis-statements corrected along the way | Trust-fund interest is *not* in net interest or NIPA; TIPS accrual (~$65B/yr) is real and measurable | Oct 12 |
-| Net impulse omits bill interest | Documented: understated ~$250–300B/yr since rates rose; `interest_total_est` column available | Oct 26 |
+| Bill interest invisible in the DTS | An estimate (bills outstanding × average bill rate) was built and checked against Treasury's interest-expense data to ~1%. **Removed Dec 20** to keep the project DTS-only: it needed two non-DTS datasets. `interest` is the DTS cash coupon line; net impulse therefore omits T-bill discount (~$250–300B/yr since rates rose) | Oct 12 – Dec 20 |
 
 ### 3.5 Front end and code structure
 
