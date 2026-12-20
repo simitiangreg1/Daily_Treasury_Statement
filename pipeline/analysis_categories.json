@@ -2,6 +2,7 @@
   "_doc": [
     "Analysis categories for the clean weekly/monthly table (build_analysis_table.py).",
     "Each category sums DTS lines matched by RAW name or by CANONICAL name (after category_map.json).",
+    "exclude_lines: optional; rows with these RAW names are left out even if their canonical name matches (used to keep a series to one meaning when Treasury rolled another line into it).",
     "comparable_from: first date the series means the same thing as it does today (null = full history).",
     "breaks: dates where the definition changed, with the reason; totals are unaffected, levels are not comparable across a break.",
     "derived: columns computed from other Treasury datasets rather than DTS lines; monthly only (null in the weekly table). Marked estimated where applicable."
@@ -289,8 +290,36 @@
       "comparable_from": null,
       "breaks": [
         {
-          "date": "2022-10-04",
-          "reason": "EIP and advance CTC rolled into individual refunds (unmapped before; see register A3)"
+          "date": "2020-04-15",
+          "reason": "First-round Economic Impact Payments were paid through the individual refunds line, before Treasury gave them their own line (2020-12-24): $150B on 2020-04-15 alone; April 2020 refunds $209B vs $59B in April 2019."
+        },
+        {
+          "date": "2022-10-03",
+          "reason": "Treasury rolled Economic Impact Payments and advance Child Tax Credit into individual refunds. Those lines are kept out of this series (see stimulus_payments); any paid after this date is inside it, but both programs had stopped paying by mid-2022."
+        }
+      ],
+      "exclude_lines": [
+        "IRS - Economic Impact Payments (EFT)",
+        "IRS - Advanced Child Tax Credit (EFT)"
+      ]
+    },
+    {
+      "id": "stimulus_payments",
+      "label": "Economic Impact Payments (rounds 2-3) + advance Child Tax Credit (EFT)",
+      "side": "Withdrawals",
+      "lines": [
+        "IRS - Economic Impact Payments (EFT)",
+        "IRS - Advanced Child Tax Credit (EFT)"
+      ],
+      "comparable_from": null,
+      "breaks": [
+        {
+          "date": "2020-12-24",
+          "reason": "Line starts: rounds 2 and 3 of Economic Impact Payments and (from 2021-07-15) advance Child Tax Credit. Round 1 (April 2020) is inside tax_refunds."
+        },
+        {
+          "date": "2022-10-03",
+          "reason": "Line ends: Treasury rolled it into individual tax refunds. Both programs had stopped paying by mid-2022."
         }
       ]
     },
@@ -342,7 +371,9 @@
       "monthly_only": true,
       "estimated": false,
       "method": "Interest Expense dataset, PUBLIC ISSUES / 'Treasury Bills' (AMORTIZED DISCOUNT), month_expense_amt. Booked accrual version of the interest_bills_est estimate (CY2025: ~272 actual vs ~266 est). Available from 2010-05.",
-      "sources": ["v2/accounting/od/interest_expense"],
+      "sources": [
+        "v2/accounting/od/interest_expense"
+      ],
       "comparable_from": "2010-05-31",
       "breaks": []
     },
@@ -353,7 +384,9 @@
       "monthly_only": true,
       "estimated": false,
       "method": "Interest Expense dataset, net of all 'INTEREST EXPENSE ON GOVT ACCOUNT SERIES' lines (interest payments + inflation compensation + discount/premium accrual). Interest credited to federal trust funds on special-issue (GAS) securities; non-cash, intragovernmental. CY2025 ~246B. Available from 2010-05.",
-      "sources": ["v2/accounting/od/interest_expense"],
+      "sources": [
+        "v2/accounting/od/interest_expense"
+      ],
       "comparable_from": "2010-05-31",
       "breaks": []
     },
@@ -364,7 +397,9 @@
       "monthly_only": true,
       "estimated": false,
       "method": "Interest Expense dataset, sum of PUBLIC ISSUES + GOVT ACCOUNT SERIES. Treasury's booked accrual interest on the debt outstanding (~1.22T FY2025). The clean gross figure; prefer over interest_gross_est. Available from 2010-05.",
-      "sources": ["v2/accounting/od/interest_expense"],
+      "sources": [
+        "v2/accounting/od/interest_expense"
+      ],
       "comparable_from": "2010-05-31",
       "breaks": []
     },

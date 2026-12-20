@@ -1,8 +1,8 @@
 """
 build_analysis_table.py — clean weekly / monthly table of analysis categories
 ==============================================================================
-Reads category_data/*.csv, applies the exclusions and category_map.json exactly as
-dts_data_prep_grouped.py does, then sums the lines listed in analysis_categories.json
+Reads the lines through store.py (raw store, exclusions applied), maps them with
+category_map.json, then sums the lines listed in analysis_categories.json
 into named analysis categories. Lines match by raw Treasury name OR canonical name.
 
 Writes (all $ billions, calendar periods, one row per period):
@@ -21,20 +21,17 @@ import os
 
 import pandas as pd
 
-from category_map import filter_excluded, load_map, CHANGE_IN_BALANCE_PREFIX, CHANGE_IN_BALANCE_TARGET
+from category_map import load_map
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-from paths import RAW as DATA_DIR, DASHBOARD, derived
+from paths import DASHBOARD, derived
+import store
 CFG = json.load(open(os.path.join(HERE, "analysis_categories.json"), encoding="utf-8"))
 
-df = pd.concat([pd.read_csv(f, parse_dates=["record_date"]) for f in sorted(glob.glob(os.path.join(DATA_DIR, "*_categories.csv")))],
-               ignore_index=True)
-df["transaction_today_amt"] = pd.to_numeric(df["transaction_today_amt"], errors="coerce")
-df = filter_excluded(df)
+df = store.lines()   # raw store, exclusions applied, spellings and Uncollected Funds collapsed
 
 _, cmap = load_map()
 canon = df["transaction_catg"].map(lambda n: cmap.get(n, n))
-canon = canon.where(~canon.str.startswith(CHANGE_IN_BALANCE_PREFIX), CHANGE_IN_BALANCE_TARGET)
 df["canonical"] = canon
 
 first_day, last_day = df["record_date"].min(), df["record_date"].max()
@@ -48,7 +45,8 @@ for c in CFG["categories"]:
         sel = df[side]
     else:
         names = set(c["lines"])
-        sel = df[side & (df["transaction_catg"].isin(names) | df["canonical"].isin(names))]
+        keep = ~df["transaction_catg"].isin(set(c.get("exclude_lines", [])))
+        sel = df[side & keep & (df["transaction_catg"].isin(names) | df["canonical"].isin(names))]
         if sel.empty:
             print(f"  WARNING: {c['id']}: no rows matched {c['lines']}")
     daily[c["id"]] = sel.groupby("record_date")["transaction_today_amt"].sum()

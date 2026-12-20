@@ -2,8 +2,8 @@
 category_map.py — single loader for category_map.json
 ======================================================
 category_map.json is the ONLY place the old-name -> canonical-name mapping is
-maintained. Edit it by hand. Everything else (dts_data_prep_grouped.py,
-validate_seams.py, the grouped explorer via DTS_DATA.metadata) reads from it.
+maintained. Edit it by hand. Everything else (store.py, validate_dts.py,
+validate_seams.py, build_analysis_table.py) reads it through this module.
 
 File shape: a JSON list of entries
     {"old": "...", "canonical": "...", "group": "...", "note": "..."}
@@ -51,7 +51,7 @@ def load_map():
     return entries, resolve(raw)
 
 
-# ── Exclusions (single source for category_pull.py, both prep scripts, the explorer) ──
+# ── Exclusions (single source; applied by store.lines()) ──
 # Not fiscal flows: Treasury's own grand-total line, subtotals, debt rollover
 # (Table III-B), and cash moving between Treasury's own accounts (TT&L sweeps and
 # investments, both the Table V side and the Fed-account side, 2005-2012).
@@ -80,7 +80,7 @@ def filter_excluded(df):
     return df[keep].dropna(subset=["transaction_today_amt"])
 
 
-# ── Name normalisation (B9) ───────────────────────────────────────────────────
+# ── Name normalisation ───────────────────────────────────────────────────
 # Treasury has re-spelled lines by case alone ("- Misc" -> "- misc", "programs" ->
 # "Programs") and uses en-dashes inconsistently. Exact-string mapping turns each of
 # those into a seam. Two names that agree on this key are the same line.

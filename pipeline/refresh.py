@@ -3,20 +3,16 @@
 refresh.py — run the whole DTS pipeline in order, stopping at the first failure.
 
     python3 pipeline/refresh.py            pull new days, rebuild, validate
-    python3 pipeline/refresh.py --offline  skip the three pull steps (rebuild + validate only)
+    python3 pipeline/refresh.py --offline  skip the pull (rebuild + validate only)
 
 Steps, in order:
-  0 raw_pull.py               Tables II, I, VI exactly as the API returns them -> data/raw/dts/
-                              (new raw layer; nothing reads it yet)
-  1 category_pull.py          new days from the Treasury API -> data/raw/category_data/
-  2 dts_add_ftd_data.py       the pre-2023 lump tax line
-  3 dts_data_prep.py          -> data/derived/dts_data.js
-  4 dts_data_prep_grouped.py  -> data/derived/dts_data_grouped.js
-  5 validate_dts.py           our totals vs Treasury's published total; exits 1 on drift
-  6 validate_seams.py         every stitch in the map -> checks/; exits 1 on an unreviewed flag
-  7 build_analysis_table.py   -> data/derived/analysis_*.csv + dashboard/analysis_data.js
-  8 dts_daily_impulse.py      -> data/derived/dts_daily_2005_2026*.csv
+  1 raw_pull.py               Tables II, I, VI exactly as the API returns them -> data/raw/dts/
+  2 validate_dts.py           our lines vs Treasury's published daily total; exits 1 on drift;
+                              also lists line names Treasury started using recently
+  3 validate_seams.py         every stitch in the map -> checks/; exits 1 on an unreviewed flag
+  4 build_analysis_table.py   -> data/derived/analysis_*.csv + dashboard/analysis_data.js
 
+Every step after the pull reads the data through store.py.
 The validators run before the analysis table, so a failed check leaves the dashboard
 showing the last good build. Each step's output is streamed and also saved to
 checks/last_refresh.log. Exit code: 0 if every step passed, else the failing step's code.
@@ -27,18 +23,13 @@ import subprocess
 import sys
 import time
 
-from paths import CHECKS, PIPELINE, RAW
+from paths import CHECKS, PIPELINE, RAW_DTS
 
 STEPS = [
-    ("raw_pull.py", "pull raw DTS tables", True),
-    ("category_pull.py", "pull new days", True),
-    ("dts_add_ftd_data.py", "add lump tax line", True),
-    ("dts_data_prep.py", "build raw JS", False),
-    ("dts_data_prep_grouped.py", "build grouped JS", False),
+    ("raw_pull.py", "pull new days from Treasury", True),
     ("validate_dts.py", "check totals vs Treasury", False),
     ("validate_seams.py", "check renamed-line stitches", False),
     ("build_analysis_table.py", "build analysis table + dashboard data", False),
-    ("dts_daily_impulse.py", "build daily impulse CSVs", False),
 ]
 
 HINTS = {
@@ -50,11 +41,12 @@ HINTS = {
 
 
 def last_date():
-    files = sorted(f for f in os.listdir(RAW) if f.endswith("_categories.csv")) if os.path.isdir(RAW) else []
+    import glob
+    files = sorted(glob.glob(os.path.join(RAW_DTS, "table2", "*.csv")))
     if not files:
         return "none (first build)"
-    with open(os.path.join(RAW, files[-1]), "rb") as f:
-        f.seek(-200, os.SEEK_END)
+    with open(files[-1], "rb") as f:
+        f.seek(-400, os.SEEK_END)
         return f.read().decode().strip().splitlines()[-1].split(",")[0]
 
 
@@ -84,14 +76,12 @@ def main():
         in_new = False
         for line in p.stdout:
             out(line.rstrip("\n"))
-            # remember any genuinely new Treasury line names for the summary
-            if script == "category_pull.py":
-                if "NEW CATEGORIES" in line:
+            # remember any line names Treasury started using recently, for the summary
+            if script == "validate_dts.py":
+                if line.startswith("NEW LINE NAMES"):
                     in_new = True
-                elif in_new and line.startswith("    ") and line.strip():
+                elif in_new and line.startswith("  ") and not line.strip().startswith(("none", "->")):
                     new_names.append(line.strip())
-                elif in_new:
-                    in_new = False
         code = p.wait()
         results.append((script, label, "ok" if code == 0 else f"FAILED ({code})", time.time() - t0))
         if code != 0:
@@ -116,7 +106,7 @@ def main():
         out(f"\nSTOPPED at {failed[0]}. {HINTS.get(failed[0], 'See its output above.')}")
         log.close()
         sys.exit(int(failed[1].split("(")[1].rstrip(")")) or 1)
-    out("\nAll steps passed. Dashboard: python3 -m http.server 8765, then http://localhost:8765/")
+    out("\nAll steps passed. Dashboard: python3 -m http.server 8765, then http://localhost:8765/dashboard/fiscal_dashboard.html")
     log.close()
 
 

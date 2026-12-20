@@ -57,7 +57,8 @@ import matplotlib.dates as mdates
 import pandas as pd
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-from paths import RAW as DATA_DIR, CHECKS as OUT_DIR, ANNOUNCEMENTS as ANN_FILE
+from paths import CHECKS as OUT_DIR, ANNOUNCEMENTS as ANN_FILE
+import store
 import chartstyle  # noqa: F401  (time-series charts run edge to edge)
 
 WINDOW_DAYS = 90      # calendar days each side of a seam for the level test
@@ -129,12 +130,8 @@ def mean_after(s, d):
 
 
 # ── Load data, mapping, announcements ─────────────────────────────────────────
-print("Loading category_data/ ...")
-df = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(os.path.join(DATA_DIR, "*_categories.csv")))],
-               ignore_index=True)
-df["transaction_today_amt"] = pd.to_numeric(df["transaction_today_amt"], errors="coerce")
-df["record_date"] = pd.to_datetime(df["record_date"])
-df = df.dropna(subset=["transaction_today_amt"])
+print("Loading lines from the raw store ...")
+df = store.lines()
 
 from category_map import load_map
 _entries, cmap = load_map()   # category_map.json, chains resolved
@@ -465,37 +462,10 @@ summary.to_csv(os.path.join(OUT_DIR, "seam_summary.csv"), index=False)
 # ── Reconciliation plot (visual proof of the official-total check) ────────────
 print("Building reconciliation plot ...")
 try:
-    import requests
-    URL = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
-           "v1/accounting/dts/deposits_withdrawals_operating_cash")
-
-    def fetch(expr):
-        rows, page = [], 1
-        while True:
-            r = requests.get(URL, params={
-                "fields": "record_date,transaction_catg,transaction_type,transaction_today_amt",
-                "filter": expr, "sort": "record_date",
-                "page[size]": 10000, "page[number]": page}, timeout=60)
-            r.raise_for_status()
-            d = r.json()
-            rows.extend(d["data"])
-            if len(rows) >= d["meta"]["total-count"]:
-                break
-            page += 1
-        out = pd.DataFrame(rows)
-        if not out.empty:
-            out["transaction_today_amt"] = pd.to_numeric(out["transaction_today_amt"], errors="coerce")
-        return out
-
-    official = fetch("transaction_catg:eq:null")
-    debt = pd.concat([fetch(f"transaction_catg:eq:{n}") for n in [
-        "Public Debt Cash Issues (Table III-B)", "Public Debt Cash Redemp. (Table III-B)",
-        "Public Debt Cash Issues (Table IIIB)", "Public Debt Cash Redemp. (Table IIIB)"]],
-        ignore_index=True)
-    for d in (official, debt):
-        d["record_date"] = pd.to_datetime(d["record_date"])
-    o = official.groupby(["record_date", "transaction_type"])["transaction_today_amt"].sum().unstack()
-    b = debt.groupby(["record_date", "transaction_type"])["transaction_today_amt"].sum().unstack()
+    everything = store.lines(include_excluded=True)
+    o = store.official_totals()
+    b = (everything[everything["transaction_catg"].str.match(r"^Public Debt Cash (Issues|Redemp\.) \(Table III-?B\)$")]
+         .groupby(["record_date", "transaction_type"])["transaction_today_amt"].sum().unstack())
     l = df.groupby(["record_date", "transaction_type"])["transaction_today_amt"].sum().unstack()
 
     fig, ax = plt.subplots(figsize=(13, 4.6))

@@ -442,5 +442,59 @@
     "canonical": "IAP - USAID",
     "group": "One-off / misc",
     "note": ""
+  },
+  {
+    "old": "Commodity Futures Trading Comm (CFTC)",
+    "canonical": "Independent Agencies - misc",
+    "group": "Oct 2022 roll-ins (Treasury notice effective 2022-10-03)",
+    "note": "Rolled in by Treasury from 2022-10-03; the line was ~0 by then, so the seam moves no money."
+  },
+  {
+    "old": "Farm Credit System Insurance Cor (FCSIC)",
+    "canonical": "Independent Agencies - misc",
+    "group": "Oct 2022 roll-ins (Treasury notice effective 2022-10-03)",
+    "note": "Rolled in by Treasury from 2022-10-03; the line was ~0 by then, so the seam moves no money."
+  },
+  {
+    "old": "TREAS - Troubled Asset Relief Pro (TARP)",
+    "canonical": "Dept of Treasury (TREAS) - misc",
+    "group": "Oct 2022 roll-ins (Treasury notice effective 2022-10-03)",
+    "note": "Rolled in by Treasury from 2022-10-03; the line was ~0 by then, so the seam moves no money."
+  },
+  {
+    "old": "Airline Worker Support Extension",
+    "canonical": "Dept of Treasury (TREAS) - misc",
+    "group": "Oct 2022 roll-ins (Treasury notice effective 2022-10-03)",
+    "note": "Rolled in by Treasury from 2022-10-03; the line was ~0 by then, so the seam moves no money."
+  },
+  {
+    "old": "Emergency Capital Investment Program",
+    "canonical": "Dept of Treasury (TREAS) - misc",
+    "group": "Oct 2022 roll-ins (Treasury notice effective 2022-10-03)",
+    "note": "Rolled in by Treasury from 2022-10-03; the line was ~0 by then, so the seam moves no money."
+  },
+  {
+    "old": "Transportation Services",
+    "canonical": "Dept of Treasury (TREAS) - misc",
+    "group": "Oct 2022 roll-ins (Treasury notice effective 2022-10-03)",
+    "note": "Rolled in by Treasury from 2022-10-03; the line was ~0 by then, so the seam moves no money."
+  },
+  {
+    "old": "Unemployment Assist - FEMA Lost Wage Pmt",
+    "canonical": "Dept of Labor (DOL) - misc",
+    "group": "Oct 2022 roll-ins (Treasury notice effective 2022-10-03)",
+    "note": "Rolled in by Treasury from 2022-10-03; the line was ~0 by then, so the seam moves no money."
+  },
+  {
+    "old": "IRS - Economic Impact Payments (EFT)",
+    "canonical": "IRS Tax Refunds Individual (EFT)",
+    "group": "Oct 2022 roll-ins (Treasury notice effective 2022-10-03)",
+    "note": "Rolled in by Treasury from 2022-10-03; the line was ~0 by then, so the seam moves no money. Excluded from the tax_refunds analysis category, which stays refunds-only."
+  },
+  {
+    "old": "IRS - Advanced Child Tax Credit (EFT)",
+    "canonical": "IRS Tax Refunds Individual (EFT)",
+    "group": "Oct 2022 roll-ins (Treasury notice effective 2022-10-03)",
+    "note": "Rolled in by Treasury from 2022-10-03; the line was ~0 by then, so the seam moves no money. Excluded from the tax_refunds analysis category, which stays refunds-only."
   }
 ]

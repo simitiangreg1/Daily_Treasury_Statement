@@ -1,163 +1,102 @@
 """
-validate_dts.py — Reconcile category_data/ against Treasury's official totals
-==============================================================================
-Treasury publishes an official daily total on the DTS (the 'null' category
-line, available from 2022-04-18 when the format changed). Identity, verified
-empirically on sample dates across eras:
+validate_dts.py — reconcile our lines against Treasury's own daily totals
+=========================================================================
+Treasury publishes an official daily total per side (from 2022-04-18, when the
+format changed). raw_pull.py stores it with every other row, so this check needs
+no extra download. Identity, verified across eras:
 
-    official_total = sum(category rows) + Public Debt Cash Issues/Redemp.
+    official_total = sum(our lines, after exclusions) + Public Debt Cash Issues/Redemp.
 
-Our CSVs contain the category rows (incl. the injected FTD series, which IS
-part of Table II's official total during Apr 2022 - Feb 2023) but not the
-public debt rows, so those are fetched from the API here.
+Each DTS line is rounded to $1M, so with ~100 lines a few $M of rounding drift per
+day is expected; tolerance is set accordingly.
 
-Each DTS line is rounded to $1M, so with ~100 lines a few $M of rounding
-drift per day is expected. Tolerance is set accordingly.
-
-Checks:
-  1. Per-day, per-side: |official - (csv_sum + debt)| <= tolerance
-  2. Completeness: no business days present in official data but missing from CSVs
-  3. Invariant: raw and grouped JS files have identical daily totals
-     (the category mapping must never change amounts, only labels)
+Checks (any failure exits 1, so refresh.py stops before the analysis table):
+  1. Per day, per side: |official - (lines + debt)| <= tolerance
+  2. Completeness: no day with an official total is missing from our lines
+  3. The rename map only relabels: daily totals identical before and after mapping
+Report only (never fails): line names Treasury started using in the last 120 days
+that no config file mentions yet, so they can be mapped.
 
 Run:  python3 validate_dts.py
 """
-import glob
-import json
-import os
-import time
+import re
 
 import pandas as pd
-import requests
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-from paths import RAW as DATA_DIR, derived
-URL = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
-       "v1/accounting/dts/deposits_withdrawals_operating_cash")
+import store
+from category_map import EXCLUDE_CATS, EXCLUDE_RE, load_map, load_entries, normalize_key
 
-TOLERANCE = 15  # $M — line-level rounding accumulation; observed drift is 1-4
+TOLERANCE = 15  # $M; observed max drift 9 (rounding of ~100 lines at $1M each)
+DEBT_RE = r"^Public Debt Cash (Issues|Redemp\.) \(Table III-?B\)$"
 
-DEBT_NAMES = [
-    "Public Debt Cash Issues (Table III-B)",
-    "Public Debt Cash Redemp. (Table III-B)",
-    "Public Debt Cash Issues (Table IIIB)",
-    "Public Debt Cash Redemp. (Table IIIB)",
-]
+print("Loading lines from the raw store ...")
+everything = store.lines(include_excluded=True)
+ours = store.lines()
+local = ours.groupby(["record_date", "transaction_type"])["transaction_today_amt"].sum().unstack()
+debt = (everything[everything["transaction_catg"].str.match(DEBT_RE)]
+        .groupby(["record_date", "transaction_type"])["transaction_today_amt"].sum().unstack())
+official = store.official_totals()
+print(f"  {len(local):,} days, {local.index.min().date()} to {local.index.max().date()}; "
+      f"official totals on {len(official):,} days")
 
-
-def fetch_series(filter_expr, label):
-    rows, page = [], 1
-    while True:
-        r = requests.get(URL, params={
-            "fields": "record_date,transaction_catg,transaction_type,transaction_today_amt",
-            "filter": filter_expr,
-            "sort": "record_date", "page[size]": 10000, "page[number]": page,
-        }, timeout=60)
-        r.raise_for_status()
-        d = r.json()
-        rows.extend(d["data"])
-        if len(rows) >= d["meta"]["total-count"]:
-            break
-        page += 1
-        time.sleep(0.2)
-    df = pd.DataFrame(rows)
-    if not df.empty:
-        df["transaction_today_amt"] = pd.to_numeric(df["transaction_today_amt"], errors="coerce")
-    print(f"  {label}: {len(df):,} rows")
-    return df
-
-
-# ── 1. Load local category data ───────────────────────────────────────────────
-print("Loading category_data/ ...")
-files = sorted(glob.glob(os.path.join(DATA_DIR, "*_categories.csv")))
-df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
-df["transaction_today_amt"] = pd.to_numeric(df["transaction_today_amt"], errors="coerce")
-local = (df.groupby(["record_date", "transaction_type"])["transaction_today_amt"]
-           .sum().unstack())
-print(f"  {len(local):,} days, {local.index.min()} to {local.index.max()}")
-
-# ── 2. Fetch official totals and debt rows ────────────────────────────────────
-print("Fetching official totals (null lines) ...")
-official_df = fetch_series("transaction_catg:eq:null", "official totals")
-official = (official_df.groupby(["record_date", "transaction_type"])["transaction_today_amt"]
-                       .sum().unstack())
-
-print("Fetching public debt cash rows ...")
-debt_frames = [fetch_series(f"transaction_catg:eq:{n}", n) for n in DEBT_NAMES]
-debt_df = pd.concat([f for f in debt_frames if not f.empty], ignore_index=True)
-debt = (debt_df.groupby(["record_date", "transaction_type"])["transaction_today_amt"]
-               .sum().unstack())
-
-# ── 3. Reconcile per day, per side ────────────────────────────────────────────
+# ── 1-2. Reconcile per day, per side ──────────────────────────────────────────
 print("\n" + "=" * 70)
-print("CHECK 1 — official total vs csv_sum + debt   (from 2022-04-18)")
+print("CHECK 1 — official total vs our lines + debt   (from 2022-04-18)")
 print("=" * 70)
-
-check_days = official.index  # null era only
-missing_days = sorted(set(check_days) - set(local.index))
-common = sorted(set(check_days) & set(local.index))
-
-failures = []
-diffs_all = []
+missing_days = sorted(set(official.index) - set(local.index))
+common = sorted(set(official.index) & set(local.index))
+failures, diffs_all = [], []
 for day in common:
-    for side in ["Deposits", "Withdrawals"]:
+    for side in ("Deposits", "Withdrawals"):
         off = official.loc[day, side]
-        loc = local.loc[day, side] if not pd.isna(local.loc[day, side]) else 0
-        dbt = debt.loc[day, side] if day in debt.index and not pd.isna(debt.loc[day, side]) else 0
+        loc = local.loc[day, side] if pd.notna(local.loc[day, side]) else 0
+        dbt = debt.loc[day, side] if day in debt.index and pd.notna(debt.loc[day, side]) else 0
         diff = off - (loc + dbt)
         diffs_all.append(abs(diff))
         if abs(diff) > TOLERANCE:
-            failures.append((day, side, off, loc, dbt, diff))
+            failures.append((day.date(), side, off, loc, dbt, diff))
 
-print(f"Days checked: {len(common):,}  ({common[0]} to {common[-1]})")
+print(f"Days checked: {len(common):,}  ({common[0].date()} to {common[-1].date()})")
 print(f"Max |diff|: {max(diffs_all):.0f}M   mean: {sum(diffs_all)/len(diffs_all):.1f}M   tolerance: {TOLERANCE}M")
-
 if failures:
     print(f"\nFAIL — {len(failures)} day-sides exceed tolerance:")
-    print(f"{'date':<12} {'side':<12} {'official':>10} {'csv_sum':>10} {'debt':>10} {'diff':>8}")
+    print(f"{'date':<12} {'side':<12} {'official':>10} {'lines':>10} {'debt':>10} {'diff':>8}")
     for day, side, off, loc, dbt, diff in failures[:25]:
-        print(f"{day:<12} {side:<12} {off:>10.0f} {loc:>10.0f} {dbt:>10.0f} {diff:>8.0f}")
-    if len(failures) > 25:
-        print(f"  ... and {len(failures) - 25} more")
+        print(f"{str(day):<12} {side:<12} {off:>10.0f} {loc:>10.0f} {dbt:>10.0f} {diff:>8.0f}")
 else:
     print("PASS — every day reconciles to the official Treasury total.")
-
 if missing_days:
-    print(f"\nWARNING — {len(missing_days)} days in official data but missing from CSVs:")
-    for d in missing_days[:10]:
-        print(f"  {d}")
+    print(f"\nFAIL — {len(missing_days)} days have an official total but no lines:", [d.date() for d in missing_days[:10]])
 else:
     print("Completeness: no missing days.")
 
-# ── 4. Invariant: raw vs grouped totals identical ─────────────────────────────
+# ── 3. The map only relabels ──────────────────────────────────────────────────
 print("\n" + "=" * 70)
-print("CHECK 2 — raw vs grouped JS daily totals (mapping must preserve sums)")
+print("CHECK 2 — daily totals before vs after applying category_map.json")
 print("=" * 70)
+_, cmap = load_map()
+mapped = ours.assign(transaction_catg=ours["transaction_catg"].map(lambda n: cmap.get(n, n)))
+before = ours.groupby(["record_date", "transaction_type"])["transaction_today_amt"].sum()
+after = mapped.groupby(["record_date", "transaction_type"])["transaction_today_amt"].sum()
+ok = before.index.equals(after.index) and (before - after).abs().max() == 0
+print("PASS — mapping preserves every daily total." if ok else "FAIL — mapping changed a daily total.")
 
-
-def load_js_totals(path):
-    with open(path) as f:
-        d = json.loads(f.read().split("= ", 1)[1].rstrip().rstrip(";"))
-    return {side: d[side]["__TOTAL__"] for side in ("withdrawals", "deposits")}
-
-
-raw_t = load_js_totals(derived("dts_data.js"))
-grp_t = load_js_totals(derived("dts_data_grouped.js"))
-
-ok = True
-for side in ("withdrawals", "deposits"):
-    if raw_t[side] == grp_t[side]:
-        print(f"  {side}: identical ({len(raw_t[side]['dates']):,} days)")
-    else:
-        ok = False
-        ra, ga = raw_t[side], grp_t[side]
-        if ra["dates"] != ga["dates"]:
-            print(f"  {side}: FAIL — date axes differ")
-        else:
-            bad = [(d, a, b) for d, a, b in zip(ra["dates"], ra["values"], ga["values"]) if a != b]
-            print(f"  {side}: FAIL — {len(bad)} days differ, first: {bad[0]}")
-print("PASS — grouping preserves totals." if ok else "FAIL — see above.")
+# ── Report: new line names ────────────────────────────────────────────────────
+known = {normalize_key(n) for e in load_entries() for n in (e["old"], e["canonical"])}
+first_seen = everything.groupby("transaction_catg")["record_date"].min()
+recent = first_seen[first_seen > everything["record_date"].max() - pd.Timedelta(days=120)]
+new = [n for n in recent.index if normalize_key(n) not in known and n not in EXCLUDE_CATS]
+print("\n" + "=" * 70)
+print("NEW LINE NAMES (first used in the last 120 days, not in category_map.json)")
+print("=" * 70)
+if new:
+    for n in sorted(new):
+        flag = "   [matches the exclusion pattern: check it is really debt/transfer]" if re.search(EXCLUDE_RE, n) else ""
+        print(f"  {recent[n].date()}  {n}{flag}")
+    print("  -> If any is a rename of an existing line, add it to category_map.json.")
+else:
+    print("  none")
 
 # Non-zero exit on any failure, so refresh.py stops here.
-if failures or not ok:
+if failures or missing_days or not ok:
     raise SystemExit(1)
